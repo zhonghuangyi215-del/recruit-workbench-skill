@@ -4,6 +4,16 @@
 
 **默认路线零公司内部依赖**：数据库用公开版 Supabase（免费档），托管用 Netlify / Vercel 等任意静态托管。任何人随时随地都能私人部署；公司内网适配是**可选附录**，不用则完全无关。
 
+## 界面预览
+
+| 总览（KPI · 待办 · 风险提醒） | 新建岗位（画像 + 面试流程配置） |
+|---|---|
+| ![总览](docs/screenshots/01-overview.png) | ![新建岗位](docs/screenshots/02-new-position.png) |
+
+新建候选人（简历链接、备注、入库后逐轮推进）：
+
+![新建候选人](docs/screenshots/03-new-candidate.png)
+
 ## 仓库结构
 
 ```
@@ -18,7 +28,8 @@ recruit-workbench-skill/
 │   ├── deploy-guide.md      # 小白也能照抄的部署手册（含新版 Supabase 授权步骤）
 │   ├── adaptation.md        # 【可选】换公司/换数据库/接内部系统的适配指南
 │   └── pitfalls.md          # 12 条真实踩坑复盘（排障先查这里）
-└── evals/                   # Skill 评测用例
+├── evals/                   # Skill 评测用例
+└── docs/screenshots/        # README 展示用界面截图
 ```
 
 ## 怎么用
