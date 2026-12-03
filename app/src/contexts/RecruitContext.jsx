@@ -193,7 +193,15 @@ export function RecruitProvider({ children }) {
           const updated = await db.updateCandidate(id, merged);
           setCandidates((arr) => arr.map((c) => (c.id === id ? updated : c)));
         } else {
-          const created = await db.insertCandidate(data);
+          // 创建时快照岗位当前流程：之后岗位再改流程不影响这位候选人（快照隔离）
+          const pos = positionsRef.current.find((p) => p.id === data.positionId);
+          const snapshot =
+            Array.isArray(data.stages) && data.stages.length
+              ? data.stages
+              : pos
+                ? flowOf(pos).map((s) => ({ ...s }))
+                : [];
+          const created = await db.insertCandidate({ ...data, stages: snapshot });
           setCandidates((arr) => [...arr, created]);
         }
       });

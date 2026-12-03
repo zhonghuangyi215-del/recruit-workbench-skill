@@ -62,3 +62,28 @@
 ## 10. 前端构建产物巨大（>600KB）但用户没感觉慢
 
 不是 bug，是单页应用无代码分割的常态。懒加载优化（`React.lazy` + manualChunks）等用户真的抱怨慢了再做，不要提前优化。
+
+## 11. 表建好了但一切读写报 `permission denied for table ...`（新版 Supabase 必踩）
+
+**症状**：schema.sql 全部执行成功，页面能打开，但顶部红条报"云端数据读取失败：读取设置失败: permission denied for table recruit_settings"。
+**根因**：2025 年后新建的 Supabase 项目**默认不再自动授予表权限**（不再有 default privileges），建表脚本只建了表+RLS 策略，没发 GRANT，匿名角色没有表级权限。注意这与 RLS 无关——RLS 拒绝读会返回空集，GRANT 缺失才会报 permission denied。
+**修复**：SQL Editor 执行（deploy-guide §1.5 同款）：
+
+```sql
+grant usage on schema public to anon, authenticated;
+grant all privileges on all tables in schema public to anon, authenticated;
+grant all privileges on all sequences in schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
+```
+
+**预防**：凡是"新建 Supabase 项目 + 跑建表脚本"的流程，验收第一步就应确认能读能写，而不是只看建表成功。
+
+## 12. 改了岗位的面试流程，所有在跟候选人的流程跟着变（快照缺失）
+
+**症状**：编辑岗位把「业务初试」面试官从李四改成王五，发现老候选人面板里也显示王五；PRD 要求的"改岗位流程不影响老候选人（快照隔离）"失效。
+**根因**：候选人记录里的 `stages`（流程快照）从未写入——创建候选人时只提交了基本资料，`candidate.stages` 恒为空，读取时全部回落到岗位的**实时**流程。旧版线上系统是在创建时写入快照的，参考实现移植时漏掉了。
+**修复**（本仓库已修复）：
+1. `app/src/contexts/RecruitContext.jsx` 的 `saveCandidate`：创建分支里深拷贝岗位当前流程写入 `stages`（`flowOf(pos).map((s) => ({ ...s }))`），编辑分支不动；
+2. `app/src/lib/recruit/derive.js` 新增 `isFlowCustomized(candidate, position)`：仅当候选人快照与岗位**当前**流程不同才判定为"自定义流程"（否则每个新候选人都会误挂「自定义流程」标记），`CandidatePanel.jsx` 与 `CandidatesTab.jsx` 均改用它。
+**预防**：凡是"配置在后、实例在前"的结构（岗位流程→候选人、商品价格→订单），实例创建时必须落快照；验收时用"改配置→看老实例"验证，而不是只看新实例。

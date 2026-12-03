@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { STATUS_LABEL, VERDICT_LABEL, DECISION_LABEL, stageOptions } from "@/lib/recruit/constants";
-import { analyze, progressInfo, stageIdentity, todayStr } from "@/lib/recruit/derive";
+import { analyze, isFlowCustomized, progressInfo, stageIdentity, todayStr } from "@/lib/recruit/derive";
 import { cn } from "@/lib/utils";
 import { CandidateFlowDialog } from "./CandidateFlowDialog";
 import { StatusBadge, VerdictBadge } from "./StatusBadge";
@@ -122,7 +122,7 @@ export function CandidatePanel({ open, onOpenChange, candidate, position, flow, 
   const a = candidate ? analyze(candidate, stages) : null;
   const [reason, setReason] = useState("");
   const [flowEditorOpen, setFlowEditorOpen] = useState(false);
-  const isCustomFlow = !!(candidate && Array.isArray(candidate.stages) && candidate.stages.length);
+  const isCustomFlow = isFlowCustomized(candidate, position);
 
   useEffect(() => {
     setReason(candidate?.reason || "");

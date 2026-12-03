@@ -2,6 +2,8 @@
 
 一个可安装到 AI 模型（CatPaw / Claude Code 等支持 Skills 的客户端）的 **Skill**：让模型按使用者的偏好，从零搭建出一个「招聘跟进工作台」——岗位画像、候选人逐轮面试推进、看板/表格/日程视图、漏斗分析、富文本笔记、云端数据。
 
+**默认路线零公司内部依赖**：数据库用公开版 Supabase（免费档），托管用 Netlify / Vercel 等任意静态托管。任何人随时随地都能私人部署；公司内网适配是**可选附录**，不用则完全无关。
+
 ## 仓库结构
 
 ```
@@ -11,11 +13,12 @@ recruit-workbench-skill/
 │   ├── schema.sql           # 一键建表脚本（4 张表）
 │   ├── .env.example         # 环境变量模板
 │   └── README.md            # 实现的使用说明（快速开始/部署/安全）
-└── references/              # Skill 附带的知识文档（模型按需读取）
-    ├── prd.md               # 产品需求文档（FR 编号 + 验收标准 + QA 清单）
-    ├── deploy-guide.md      # 小白也能照抄的部署手册
-    ├── adaptation.md        # 换公司/换数据库/接内部系统的适配指南
-    └── pitfalls.md          # 10 条真实踩坑复盘（排障先查这里）
+├── references/              # Skill 附带的知识文档（模型按需读取）
+│   ├── prd.md               # 产品需求文档（FR 编号 + 验收标准 + QA 清单）
+│   ├── deploy-guide.md      # 小白也能照抄的部署手册（含新版 Supabase 授权步骤）
+│   ├── adaptation.md        # 【可选】换公司/换数据库/接内部系统的适配指南
+│   └── pitfalls.md          # 12 条真实踩坑复盘（排障先查这里）
+└── evals/                   # Skill 评测用例
 ```
 
 ## 怎么用
@@ -32,12 +35,24 @@ git clone <本仓库地址> ~/.catpaw/skills/recruit-workbench
 
 **方式二：直接用参考实现**
 
-跳过 Skill，直接照 [app/README.md](app/README.md) 的四步说明部署：建 Supabase 库 → 填 `.env` → `npm run dev` → Vercel 上线。
+跳过 Skill，直接照 [app/README.md](app/README.md) 的四步说明部署：建 Supabase 库（建表 + 补充授权）→ 填 `.env` → `npm run dev` → 上线（Netlify Drop 拖拽或 Vercel Git 集成）。
+
+## 部署上线（免费，二选一）
+
+| 方式 | 适合 |
+|---|---|
+| **Netlify Drop 拖拽**：`npm run build` 后把 dist 打成 zip 拖进 https://app.netlify.com/drop | 不懂 Git 的用户，2 分钟拿到公网网址 |
+| **Vercel / Netlify Git 集成**：代码推 GitHub 后导入仓库自动部署 | 想长期迭代、自动更新 |
+
+## 已知修复
+
+- **候选人流程快照**：创建候选人时写入岗位流程快照，改岗位流程不再影响老候选人（快照隔离）。此前版本缺失该逻辑，详见 `references/pitfalls.md` #12。
+- **新版 Supabase 授权**：2025 后创建的项目需在建表后补充 GRANT SQL（见 `references/deploy-guide.md` §1.5），否则报 `permission denied`。
 
 ## 范围说明
 
-本仓库**不含**：日历同步、定时任务、独立日程页签、多角色权限。面试日期由使用者手工填写在候选人环节上，通过候选人页的「日程视图」查看。需要内部日历对接时见 `references/adaptation.md` §3。
+本仓库**不含**：日历同步、定时任务、独立日程页签、多角色权限。面试日期由使用者手工填写在候选人环节上，通过候选人页的「日程视图」查看。需要内部日历对接时见 `references/adaptation.md`（可选章节）。
 
 ## 安全提醒
 
-`app/schema.sql` 的默认数据策略是放行的（适配内网/网关场景）。**公网部署前必读** `references/deploy-guide.md` §4，收紧为登录后访问。
+`app/schema.sql` 的默认数据策略是放行的（单人使用场景）。**公网部署前必读** `references/deploy-guide.md` §4，收紧为登录后访问；候选人数据含手机号/邮箱，导出与外发前请脱敏。

@@ -28,13 +28,23 @@
 
 ### 四步跑起来
 
-**1. 建库**
+**1. 建库（含补充授权）**
 
 登录 Supabase → New Project（名字随意，区域就近）→ 左侧 SQL Editor → 把本仓库 `schema.sql` 整段粘贴进去 → Run。
 
+**新版 Supabase 项目（2025 后创建）必做**：再执行一段授权 SQL，否则读写报 `permission denied`（表建好了不等于能访问）：
+
+```sql
+grant usage on schema public to anon, authenticated;
+grant all privileges on all tables in schema public to anon, authenticated;
+grant all privileges on all sequences in schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
+```
+
 **2. 拿到连接信息**
 
-Project Settings → API，复制 `Project URL` 和 `anon public` 密钥。
+Project Settings → API，复制 `Project URL` 和客户端密钥（新版叫 `publishable`，`sb_publishable_...` 开头；旧版叫 `anon public`，`eyJ...` 开头；两种都行）。
 
 **3. 配置环境变量**
 
@@ -56,8 +66,16 @@ npm run dev        # 打开 http://localhost:8080
 
 | 平台 | 步骤 |
 |---|---|
+| **Netlify Drop（最简单）** | `npm run build` → 把 `dist` 打成 zip → 拖进 https://app.netlify.com/drop → 即刻得到公网网址 |
 | Vercel | 导入 Git 仓库 → Framework 选 Vite → 环境变量填 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` → Deploy |
-| Netlify | build 命令 `npm run build`，发布目录 `dist`，环境变量同上 |
+| Netlify（Git 方式） | build 命令 `npm run build`，发布目录 `dist`，环境变量同上 |
+
+**更新已上线版本**：Netlify Drop 站点在 Deploys 页拖入新 zip 即可（网址不变）；Git 集成方式推送代码自动更新。
+
+## 已知行为说明
+
+- **流程快照隔离**：创建候选人时会把他所应聘岗位的面试流程（环节 + 面试官）拷贝为快照存入候选人记录。之后岗位改流程，只影响新候选人；老候选人面板仍显示创建时的流程。候选人面板的「调整流程（仅该候选人）」可单独改一人。
+- **「自定义流程」标记**：仅当该候选人的流程与岗位**当前**配置不一致时才显示（表示快照已冻结或单独调整过）。
 
 ## 安全（公网部署前必读）
 

@@ -15,7 +15,7 @@ import { CandidatePanel } from "@/components/recruit/CandidatePanel";
 import { useRecruit } from "@/contexts/RecruitContext";
 import { supabase } from "@/integrations/supabase/client";
 import { STAGE_TYPE_LABEL } from "@/lib/recruit/constants";
-import { analyze, flowOf, progressInfo, statusKeyOf, todayStr } from "@/lib/recruit/derive";
+import { analyze, flowOf, isFlowCustomized, progressInfo, statusKeyOf, todayStr } from "@/lib/recruit/derive";
 import { FUNNEL_TYPES } from "@/lib/recruit/stats";
 import { compareCandidates } from "@/lib/recruit/sort";
 import { cn } from "@/lib/utils";
@@ -275,8 +275,8 @@ function TableView({ filtered, flowOfC, posMap, onOpenPanel, onDelete }) {
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-gray-800">{c.name}</span>
-                    {Array.isArray(c.stages) && c.stages.length > 0 && (
-                      <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[11px] text-purple-600" title="该候选人使用自定义流程">自定义流程</span>
+                    {isFlowCustomized(c, posMap.get(c.positionId)) && (
+                      <span className="rounded bg-purple-50 px-1.5 py-0.5 text-[11px] text-purple-600" title="该候选人的面试流程与岗位当前配置不同">自定义流程</span>
                     )}
                   </div>
                 </TableCell>

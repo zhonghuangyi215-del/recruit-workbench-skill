@@ -56,6 +56,13 @@ export function typeOfKey(key) {
   return ["screening", "phone", "biz1", "biz2", "hr"].includes(key) ? key : "extra";
 }
 
+/** 候选人流程快照是否与岗位当前流程不一致（仅不一致时才标「自定义流程」） */
+export function isFlowCustomized(candidate, position) {
+  const cStages = candidate && Array.isArray(candidate.stages) ? candidate.stages.filter((s) => s && s.key) : [];
+  if (!cStages.length) return false;
+  return JSON.stringify(flowOf({ stages: cStages })) !== JSON.stringify(flowOf(position));
+}
+
 /** 旧数据兼容的默认流程（完整 5 轮，无面试官） */
 export function defaultFlow() {
   return ["screening", "phone", "biz1", "biz2", "hr"].map((type) => ({
