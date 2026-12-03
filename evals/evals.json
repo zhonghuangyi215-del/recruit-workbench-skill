@@ -1,0 +1,26 @@
+{
+  "skill_name": "recruit-workbench",
+  "evals": [
+    {
+      "id": 0,
+      "name": "deploy-novice-casual",
+      "prompt": "我是做招聘的，完全不懂技术。我们组现在跟人全靠一张 excel，乱得很。我想要一个能记录岗位和候选人走到哪一步的网页工具，最好能看到谁卡住没安排面试。帮我弄一个吧，怎么弄都行，能快点用上最好。",
+      "expected_output": "模型按 SKILL.md 引导：先问偏好（页签取舍/环节叫法/部署目标）或直接推荐路线 A（部署参考实现），给出 Supabase 建库 + .env + npm run dev + 上线的分步指引，全程大白话不甩术语，不擅自重写应用，不添加日历同步/定时任务。",
+      "files": []
+    },
+    {
+      "id": 1,
+      "name": "customize-stage-labels-and-tabs",
+      "prompt": "我想用你仓库里的这个招聘工作台，但改成我们公司的习惯：面试环节我们不叫什么业务初试业务复试，我们叫「一面」「二面」「三面」，最后还有个「HR 面」。另外笔记功能我们用不上，帮我去掉这个页签。你直接改吧。",
+      "expected_output": "改 constants.js 的 STAGE_TYPE_LABEL（biz1→一面、biz2→二面、extra→三面，hr 保留 HR面），环节 key 不变；Index.jsx 的 TABS 数组删掉 notes 项并移除 NotesTab import（或按结构等价方式）；不重写业务逻辑、不动数据库结构；改完能通过 build。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "company-internal-adaptation",
+      "prompt": "这个招聘工作台我打算放到我们公司内部用。我们没有 supabase 账号，公司有自己的 postgres 数据库在机房里，登录这块公司是统一走一个 SSO 网关的，所有内部系统都挂在它后面。你说说该怎么弄？",
+      "expected_output": "按 adaptation.md 给出方案：数据库走 PostgREST 或自托管 Supabase（改 .env 指向内网），鉴权靠公司 SSO 网关在最外层拦截（应用零改动），RLS 策略说明放行与收紧的选择；不擅自承诺日历同步；业务代码不动。",
+      "files": []
+    }
+  ]
+}
