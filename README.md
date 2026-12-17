@@ -25,7 +25,7 @@ recruit-workbench-skill/
 │   └── README.md            # 实现的使用说明（快速开始/部署/安全）
 ├── references/              # Skill 附带的知识文档（模型按需读取）
 │   ├── prd.md               # 产品需求文档（FR 编号 + 验收标准 + QA 清单）
-│   ├── deploy-guide.md      # 小白也能照抄的部署手册（含新版 Supabase 授权步骤）
+│   ├── deploy-guide.md      # 参考部署手册（数据库权限核对与安全配置）
 │   ├── adaptation.md        # 【可选】换公司/换数据库/接内部系统的适配指南
 │   └── pitfalls.md          # 12 条真实踩坑复盘（排障先查这里）
 ├── evals/                   # Skill 评测用例
@@ -46,7 +46,7 @@ git clone <本仓库地址> ~/.catpaw/skills/recruit-workbench
 
 **方式二：直接用参考实现**
 
-跳过 Skill，直接照 [app/README.md](app/README.md) 的四步说明部署：建 Supabase 库（建表 + 补充授权）→ 填 `.env` → `npm run dev` → 上线（Netlify Drop 拖拽或 Vercel Git 集成）。
+跳过 Skill，直接照 [app/README.md](app/README.md) 的步骤运行：建 Supabase 库 → 填 `.env` → `npm run dev`。若遇到数据库权限报错，按部署指南核对 GRANT 与 RLS；公网生产部署前必须先完成安全配置。
 
 ## 部署上线（免费，二选一）
 
@@ -58,7 +58,7 @@ git clone <本仓库地址> ~/.catpaw/skills/recruit-workbench
 ## 已知修复
 
 - **候选人流程快照**：创建候选人时写入岗位流程快照，改岗位流程不再影响老候选人（快照隔离）。此前版本缺失该逻辑，详见 `references/pitfalls.md` #12。
-- **新版 Supabase 授权**：2025 后创建的项目需在建表后补充 GRANT SQL（见 `references/deploy-guide.md` §1.5），否则报 `permission denied`。
+- **数据库权限排查**：建表成功不代表客户端角色拥有所需权限。遇到 `permission denied` 时，按 `references/deploy-guide.md` §1.5 分别核对 GRANT 与 RLS，不要无条件复制宽泛授权。
 
 ## 范围说明
 
