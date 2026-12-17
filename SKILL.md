@@ -36,6 +36,19 @@ Use the repository documentation and code as the source of truth. Start with the
 - `app/src/contexts/RecruitContext.jsx`: shared recruiting state.
 - `app/src/services/recruitDb.js`: database access.
 
+### Documentation roles and precedence
+
+Use each document for a distinct purpose; do not copy the same rules into every reference:
+
+- `SKILL.md` defines the assistant's always-on working principles, task flow, and safety boundaries.
+- Current source code and schema show what the application actually does today.
+- `references/prd.md` describes intended product behavior and agreed scope; if it differs from implementation, report the gap rather than assuming either one is already correct.
+- `references/deploy-guide.md` gives deployment steps for the documented reference setup.
+- `references/adaptation.md` is the method for discovering and adapting to an organization's actual environment; its technical examples are conditional options.
+- `references/pitfalls.md` is a symptom-led troubleshooting record, not an architecture specification or a substitute for checking current code.
+
+When sources conflict, follow the user's latest explicit requirement, inspect the current implementation, and surface any mismatch with the PRD or operational documentation before making a consequential change. Never silently treat an old example or historical bug report as current behavior.
+
 Treat this list as a starting point, not proof that every task is confined to these files. Trace imports, callers, and related UI before editing. Do not claim to have reviewed the entire codebase unless you actually have.
 
 ## 3. Protect the product's core data model and behavior
