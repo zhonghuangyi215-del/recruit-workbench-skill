@@ -28,19 +28,13 @@
 
 ### 四步跑起来
 
-**1. 建库（含补充授权）**
+**1. 建库**
 
 登录 Supabase → New Project（名字随意，区域就近）→ 左侧 SQL Editor → 把本仓库 `schema.sql` 整段粘贴进去 → Run。
 
-**新版 Supabase 项目（2025 后创建）必做**：再执行一段授权 SQL，否则读写报 `permission denied`（表建好了不等于能访问）：
+建表成功不代表客户端角色一定拥有所需对象权限。如果应用报 `permission denied`，先核对项目 URL/key、报错角色、schema/table/sequence 的 GRANT 和对应 RLS policy，具体原则见 [部署指南 §1.5](../references/deploy-guide.md)。
 
-```sql
-grant usage on schema public to anon, authenticated;
-grant all privileges on all tables in schema public to anon, authenticated;
-grant all privileges on all sequences in schema public to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on sequences to anon, authenticated;
-```
+不要把网上或旧版文档中的宽泛 GRANT SQL 当成所有项目的必做步骤；尤其不要在生产环境无审查地给 `anon` 授予全部表权限或设置宽泛的 default privileges。当前 schema 的默认 RLS 策略是开放的单人测试配置，真实候选人数据上线前必须先完成身份认证和数据访问控制（见下文「安全」）。
 
 **2. 拿到连接信息**
 
