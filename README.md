@@ -66,4 +66,4 @@ git clone <本仓库地址> ~/.catpaw/skills/recruit-workbench
 
 ## 安全提醒
 
-`app/schema.sql` 的默认数据策略是放行的（单人使用场景）。**公网部署前必读** `references/deploy-guide.md` §4，收紧为登录后访问；候选人数据含手机号/邮箱，导出与外发前请脱敏。
+`app/schema.sql` 的默认 RLS 策略是对 `public` 无条件放行，仅适合明确接受风险的个人测试/演示环境。**不要直接用于公网生产或真实候选人数据**；网页入口加登录不等于 Supabase API 已受保护。正式部署前应实现身份认证、按实际身份设计 RLS，并验证 API 直连权限，详见 `references/deploy-guide.md` §4。候选人数据含个人信息，导出与外发前请脱敏。
