@@ -19,7 +19,7 @@
 
 建表成功不代表客户端角色已经获得表权限。若应用报 `permission denied`，先确认 Project URL/key 指向正确项目，再检查报错涉及的数据库角色、schema/table/sequence 的 GRANT，以及对应表的 RLS policy。GRANT 与 RLS 是两层控制，必须分别核实。
 
-**重要：当前 `app/schema.sql` 的示例策略使用 `to public` 且无条件允许读写。** 配合前端公开的 anon/publishable 客户端密钥，这意味着任何能访问 Supabase API 的人都可能读写这些表。它只适合明确接受该风险的个人测试/演示环境，不适合存放真实候选人资料的公网生产环境。
+**重要：当前 `app/schema.sql` 的示例策略使用 `to public` 且无条件允许读写。** 配合前端公开的 anon/publishable 客户端密钥，只要 anon 角色同时拥有相应的表操作 GRANT，任何能访问 Supabase API 的人都可能读写这些表。它只适合明确接受该风险的个人测试/演示环境，不适合存放真实候选人资料的公网生产环境。
 
 旧版参考部署曾使用以下宽泛授权来排除对象权限问题：
 
