@@ -79,7 +79,7 @@ npm run dev        # 打开 http://localhost:8080
 
 ## 安全（公网或真实候选人数据部署前必读）
 
-当前参考应用是浏览器端 React/Vite 应用，使用公开的 Supabase 客户端密钥；仓库现有前端没有完整的应用登录流程。`schema.sql` 中的 `to public` 无条件放行策略意味着任何能访问 Supabase API 的人都可能读写数据。该配置只适合明确接受风险的个人测试/演示环境，不适合公网生产环境或真实候选人资料。
+当前参考应用是浏览器端 React/Vite 应用，使用公开的 Supabase 客户端密钥；仓库现有前端没有完整的应用登录流程。`schema.sql` 中的 `to public` 无条件放行策略会允许请求通过 RLS；如果 anon 角色同时拥有相应的表操作 GRANT，任何能访问 Supabase API 的人都可能读写数据。该配置只适合明确接受风险的个人测试/演示环境，不适合公网生产环境或真实候选人资料。
 
 安全要分别保护网页入口和数据库/API。只给静态网页加公司网关、Cloudflare Access 或托管平台访问保护，不会自动保护 Supabase API 的直连地址。
 
