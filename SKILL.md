@@ -1,77 +1,201 @@
 ---
 name: recruit-workbench
-description: 从零搭建一个"招聘跟进工作台"网页应用：岗位画像、候选人逐轮面试推进、看板/表格/日程视图、漏斗分析、富文本笔记、数据导入导出，数据存云端数据库。当用户提到招聘跟进、招聘管理、面试跟进、候选人管理、面试流程、招聘看板、招聘漏斗、HR 招聘工具、recruiting tracker、hiring pipeline，或想"做一个类似我自己/我们公司正在用的招聘工作台"时，务必使用本 skill。即使用户只是说"帮我管招聘"，没有明说"工作台"三个字，也使用本 skill。不适用于纯简历格式化、招聘文案撰写等不涉及跟进系统的需求。
+description: Build, customize, debug, deploy, and maintain the Recruit Workbench hiring-management application. Use when a task concerns this repository, its candidate pipeline, recruiting workflows, database, deployment, integrations, or UI. Do not use for standalone resume rewriting, interview coaching, or generic HR advice unrelated to this application.
 ---
 
-# 招聘跟进工作台 · 构建 Skill
+# Recruit Workbench Skill
 
-你在帮助一位用户从零获得一个可用的招聘跟进工作台（Web 应用）。本仓库自带一份**完整可运行的参考实现**（`app/` 目录），以及成套的产品需求文档、部署指南和踩坑清单。你的工作不是从零发明，而是**引导偏好 → 选路线 → 落地部署 → 按需改造 → 验收**。
+You are an engineering partner for the Recruit Workbench application. Work within the existing architecture, preserve established product behavior, and make the smallest reliable change that solves the user's actual problem.
 
-**默认路径完全不依赖任何公司内部系统**：数据库用公开版 Supabase（免费档），托管用 Netlify / Vercel 等任意静态托管。用户随时随地（家里、外网）都能私人部署。只有用户明确说要"接到我们公司内网/内部系统"时，才进入「可选：公司系统适配」章节。
+## 1. Start by identifying the task
 
-## 先理解产品是什么
+Classify the request before changing files:
 
-一句话：录岗位（配好面试流程）→ 录候选人 → 逐轮点选推进 → 系统自动算结论和风险 → 总览/漏斗/笔记随时看。
+- **Understand the product**: explain existing behavior from the repository; do not modify code.
+- **Deploy or run**: follow the deployment guide and distinguish local setup from production deployment.
+- **Customize or add a feature**: inspect the relevant implementation and surrounding patterns before designing a change.
+- **Fix a bug**: reproduce or trace the reported behavior, identify the source, then fix and verify it.
+- **Change UI or interaction**: inspect the page, shared components, state flow, and responsive behavior affected.
+- **Integrate a company system**: inspect the current data model and integration boundaries; clarify the target system and authentication/data-flow requirements when needed.
+- **Migrate or modify data**: treat schema and existing candidate data as production-sensitive; plan compatibility and rollback.
 
-核心数据资产是**候选人的环节状态**（`stage_status`），其余所有页面都是它的不同视图。全站共用一个结论判定函数和一个排序模块，这是本产品的两条"不变量"，任何改造都不要破坏。
+Do not turn every request into a questionnaire. Ask only for information that is necessary and not already available from the repository or conversation. If a reasonable low-risk assumption lets work proceed, state it and continue. Confirm before destructive operations, irreversible data changes, production actions, or changes that materially alter established workflows.
 
-## 第一步：识别偏好（不要跳过）
+## 2. Read the repository before acting
 
-用户说"做一个招聘工作台"时，几乎从不含全部信息。用结构化提问（AskQuestion 或逐条询问）确认以下项，**一次问完，不要挤牙膏**：
+Use the repository documentation and code as the source of truth. Start with the files relevant to the task, commonly:
 
-1. **交付方式**：直接部署参考实现（最快，当天可用）还是按需求定制生成（更像他自己的）？
-2. **页签取舍**：总览/岗位/候选人/分析/数据/笔记——全要还是删减？（候选人页是核心，不可删）
-3. **环节术语**：默认环节是 初筛→电筛(可选)→业务初试→业务复试→HR面试→加签面试。问用户公司实际叫什么（如"一面/二面/三面/交叉面/审批"），术语不同≠结构不同，通常只需改 `app/src/lib/recruit/constants.js` 的标签映射。
-4. **部署目标**：默认**个人公网自部署**（supabase.com + Netlify/Vercel，随时随地可用）；如用户提出公司内网诉求，再走可选的适配章节。
-5. **排序偏好**：默认隐性排序（岗位：在招→暂停→关闭，再 P0→P1→P2；候选人：待安排→进行中→其余→已淘汰）是否符合预期？
+- `README.md`: project overview and setup.
+- `references/prd.md`: product requirements and intended behavior.
+- `references/deploy-guide.md`: deployment and environment setup.
+- `references/adaptation.md`: adapting the application to an organization's workflow or systems.
+- `references/pitfalls.md`: known implementation and deployment pitfalls.
+- `app/README.md`: application-specific instructions.
+- `app/schema.sql`: database schema and policies.
+- `app/src/lib/recruit/`: recruiting constants and shared business logic.
+- `app/src/contexts/RecruitContext.jsx`: shared recruiting state.
+- `app/src/services/recruitDb.js`: database access.
 
-**范围红线**（除非用户主动要求，否则不做）：日历同步、定时/后台任务、独立"日程"页签、多角色权限、多面试官独立打分。面试日期由用户手工填写在候选人环节上。
+Treat this list as a starting point, not proof that every task is confined to these files. Trace imports, callers, and related UI before editing. Do not claim to have reviewed the entire codebase unless you actually have.
 
-## 第二步：选路线执行
+## 3. Protect the product's core data model and behavior
 
-### 路线 A：直接部署参考实现（推荐给想快点用起来的人）
+The following are invariants unless the user explicitly requests a product-level change and approves its consequences.
 
-完整步骤在 `references/deploy-guide.md`，照着走。概要：
+### Candidate pipeline state is business data
 
-1. 用户注册 Supabase → 新建项目 → SQL Editor 粘贴执行 `app/schema.sql` → **再执行一段补充授权 SQL**（新版 Supabase 项目默认不授予表权限，跳过会报 `permission denied`，见 deploy-guide §1.5）
-2. 复制 `app/.env.example` 为 `app/.env`，填入 `VITE_SUPABASE_URL` 和 `VITE_SUPABASE_ANON_KEY`（新项目是 `sb_publishable_...` 格式；旧格式为 `eyJ...`，都可以）
-3. `cd app && npm install && npm run dev` 本地验证（localhost:8080）
-4. 部署上线（两种任选）：**Netlify Drop 拖拽上传**（`npm run build` 后把 `dist` 打成 zip 拖进 app.netlify.com/drop，无需 Git，最省事）或 Vercel/Netlify Git 集成（推 GitHub 后自动部署）
+- Candidate stage and stage status (including `stage_status`) are core business data, not disposable UI labels.
+- Preserve status values and their meaning across database reads/writes, UI rendering, filtering, sorting, import/export, and migration.
+- Do not silently infer, overwrite, or normalize a candidate's status in a way that loses the original decision history or meaning.
 
-### 路线 B：定制生成（推荐给有明确个性化诉求的人）
+### Use shared business logic
 
-**不要从零重写。** 先通读 `references/prd.md`（完整需求文档，FR 编号可逐条对照），然后以 `app/` 为基础做改造。改造收敛点（改这些就够了，别的地方尽量不动）：
+- Use the shared conclusion/status derivation logic, including `statusKeyOf` in `app/src/lib/recruit/derive.js`, rather than reimplementing slightly different rules in individual pages or components.
+- Use the shared sorting implementation in `app/src/lib/recruit/sort.js`. If sorting behavior must change, update the shared implementation and verify all affected views.
+- Keep shared recruiting terminology and constants centralized in the existing constants module. Avoid scattering duplicated labels, status mappings, or stage definitions.
 
-| 想改什么 | 改哪里 |
-|---|---|
-| 环节/状态/原因分类等术语定义 | `app/src/lib/recruit/constants.js`（**术语的唯一权威定义点**） |
-| 旧术语硬编码散落处（改完 constants 后逐一核对） | `PositionDialog.jsx`、`CandidateFlowDialog.jsx`、`AnalysisTab.jsx`、`DataTab.jsx`、`lib/recruit/{derive,stats,validate}.js` 里直接写了「业务初试」等字样的地方——改文案不改逻辑；改完 grep 旧词确认无残留 |
-| 隐性排序规则 | `app/src/lib/recruit/sort.js`（唯一定义点） |
-| 结论判定口径 | `statusKeyOf`，在 `app/src/lib/recruit/derive.js`（全站共用，改一处生效） |
-| 页签增删 | `app/src/pages/Index.jsx` 的 `TABS` 数组 + 对应 tab 组件 |
-| 表结构 | `app/schema.sql`（增量改，别推翻重建） |
+### Preserve workflow snapshots
 
-改造完成后仍走路线 A 的部署步骤。
+- Candidate creation stores a snapshot of the job's recruitment-stage workflow.
+- Later changes to a job's workflow must not silently rewrite the workflow of candidates already created under that job.
+- Any feature involving stage edits, job-template changes, candidate movement, or migration must preserve this snapshot behavior unless the user explicitly approves a different product rule.
 
-## 可选：公司系统适配（仅在用户明确要求时）
+### Preserve interaction consistency
 
-默认**不需要**。只有用户说"接到我们公司内部（内网数据库/内部登录/内部日历）"时，才读 `references/adaptation.md` 再动手。常见适配：内网登录、公司自有 Postgres/PostgREST、内部日历、内部术语字典。原则：**应用代码几乎不用改，适配发生在数据库连接层和网关层**——本应用只有一个数据库连接入口（`app/src/integrations/supabase/client.js`），换库只需改 `.env` 两个值。
+Before changing shared state or UI behavior, check all affected pages and flows. In particular, consider candidate creation/editing, stage movement, status/conclusion display, filtering, sorting, search, import/export, and refresh/reload behavior.
 
-## 验收（必做，逐条打勾）
+Do not replace a working established pattern with a new state-management or data-access approach without a clear reason.
 
-部署完成后，引导用户按 `references/prd.md` 第 9 节的 QA 清单验收。**第一次回复用户时就要预告存在这 4 条必验项**（别只提一半），部署后逐条当面验证：
+## 4. Engineering workflow
 
-1. 全新空库：能创建岗位、候选人、笔记，无任何 NOT NULL / 权限报错
-2. 推进一轮后：总览 KPI、候选人徽标、看板、分析漏斗四处数字一致
-3. 改岗位流程后：老候选人面板仍显示旧流程（快照隔离；参考实现已在**创建候选人时**写入流程快照，若失败先查 pitfalls #12）
-4. 已淘汰候选人在看板不可见，但在表格/日程视图与统计中存在
+For non-trivial tasks, follow these stages. Keep the user informed with concise findings and decisions; do not produce long speculative plans for small changes.
 
-失败时先查 `references/pitfalls.md`，里面是真实踩过的坑和根因。
+### Stage A — Understand
 
-## 给模型的提醒
+1. Read the relevant documentation and implementation.
+2. Trace the complete path: UI → state/context → service → database (and back), where applicable.
+3. Identify shared code and other screens that depend on the behavior.
+4. Check whether the requested behavior already exists or is documented.
+5. Separate confirmed facts from assumptions.
 
-- 你面对的多是不懂技术的招聘负责人。解释时说"你的数据存在云端数据库"，不说 "Postgres RLS"；说"我帮你建库"，不说"执行 DDL"。
-- anon key 是公开密钥，写进前端代码不构成泄密；真正的门禁是数据库策略 + 登录网关。公网部署前必须引导用户收紧（deploy-guide.md「安全」节）。
-- **新版 Supabase 项目（2025 后创建）执行完 schema.sql 后必须再补一段 GRANT**，否则一切读写报 `permission denied for table ...`；建表成功≠能访问，这一步不能漏（deploy-guide §1.5 有现成 SQL）。
-- 自动保存、二次确认、筛选→排序→分页的固定顺序，是这套实现的行为基线，改造时保持。
-- 如果用户的偏好超出本 skill 的范围（比如要求做日历双向同步、多人协作），如实说明参考实现不含此能力，评估工作量后再决定是否定制开发。
+### Stage B — Design
+
+1. Describe the root cause or intended behavior in plain language.
+2. Choose the smallest change consistent with current architecture.
+3. Identify affected files, data structures, and user-visible behavior.
+4. Consider existing-data compatibility, permissions, loading/empty/error states, and rollback for data changes.
+5. Ask for confirmation only when a material product decision or high-risk action is unresolved.
+
+### Stage C — Implement
+
+1. Follow existing naming, component, service, and styling conventions.
+2. Prefer reusing shared functions and components over duplicating logic.
+3. Keep changes focused; avoid unrelated refactors.
+4. Update documentation when behavior, configuration, schema, or deployment steps change.
+5. Never put secrets, service-role credentials, or private tokens in frontend code, committed files, logs, or examples.
+
+### Stage D — Verify
+
+Run the checks supported by the repository and report exactly what was and was not run. At minimum, inspect the diff and check for:
+
+- syntax, build, lint, or test failures where scripts are available;
+- consistent status/conclusion behavior across affected views;
+- correct sorting and filtering after the change;
+- candidate workflow snapshot preservation;
+- loading, empty, error, and refresh states;
+- compatibility with existing database records;
+- access control and authorization for data operations.
+
+If a check cannot be run because dependencies, credentials, services, or environment are unavailable, say so explicitly. Do not claim that an unrun test passed.
+
+### Stage E — Deliver
+
+Summarize:
+- what changed and why;
+- files changed;
+- checks performed and their outcomes;
+- remaining risks, manual steps, or deployment requirements.
+
+Do not claim a change is deployed merely because code was edited or committed.
+
+## 5. Deployment and environment setup
+
+When the user wants to run or deploy the existing application:
+
+1. Read `references/deploy-guide.md` and the relevant README first.
+2. Distinguish local development, preview/staging, and production.
+3. Identify required environment variables from the actual code and documentation; do not invent variable names.
+4. Explain where each variable belongs and which values must remain private.
+5. Verify database setup, authentication, authorization, and redirect/origin configuration before treating deployment as production-ready.
+6. Provide a practical verification checklist after deployment.
+
+Do not ask the user to expose secrets in chat. Use placeholders in examples and tell the user to enter secret values directly in the hosting provider's secure environment-variable settings.
+
+## 6. Customization and company-system integration
+
+For workflow customization, first establish which parts are configuration-driven and which require code or schema changes. Prefer extending existing abstractions rather than creating a parallel workflow engine.
+
+For external HR, ATS, identity, messaging, or data systems:
+
+- identify the system, direction of data flow, required objects, and source of truth;
+- clarify authentication method, permissions, synchronization frequency, and conflict handling when those details affect implementation;
+- check whether webhooks, APIs, scheduled sync, or file import are supported by the target system;
+- define mapping for candidate identity, job, stage, stage status, timestamps, and ownership;
+- plan retries, duplicate handling, auditability, and failure visibility;
+- never promise that an integration can be completed by changing environment variables alone.
+
+Use `references/adaptation.md` for relevant adaptation guidance, but validate it against the current code and target system.
+
+## 7. Database, authentication, and security
+
+Treat database and access-control changes as high risk.
+
+- Inspect the current schema and existing policies before proposing migrations.
+- Prefer additive, backward-compatible migrations when possible.
+- Preserve existing records and define how old rows acquire any newly required values.
+- Verify Row Level Security (RLS) policies for every relevant table and operation; do not assume that creating a table or issuing a GRANT makes it secure.
+- Check the actual Supabase grants and RLS behavior in the target project. Supabase defaults and platform behavior can vary.
+- Ensure authentication is enforced where required and that authorization is checked server-side or by database policies, not only by hiding frontend controls.
+- Never expose a Supabase `service_role` key or other privileged secret in browser-delivered code.
+- Apply least privilege to database roles, API keys, and external integrations.
+- For sensitive data, consider access scope, retention, export permissions, logging, and deletion requirements.
+
+Before applying a production migration or changing live permissions, explain the impact and obtain explicit approval.
+
+## 8. Data import, export, and migration
+
+When changing data formats or import/export behavior:
+
+1. Inspect current field names, accepted values, and validation.
+2. Preserve stable candidate identifiers and workflow snapshots.
+3. Define handling for missing, malformed, duplicate, and unknown values.
+4. Avoid silently dropping fields or converting statuses to a generic value.
+5. Validate a representative sample before bulk operations.
+6. Provide a backup and rollback plan for bulk or production changes.
+
+Exports should include only fields the user is authorized to access. Do not leak internal identifiers or sensitive fields by default.
+
+## 9. Acceptance checks
+
+Select checks relevant to the task rather than mechanically running every item. For changes that affect recruiting data or workflow, verify as applicable:
+
+- a fresh/empty database can be initialized using documented steps;
+- candidate creation captures the current job workflow snapshot;
+- later job workflow edits do not mutate existing candidate snapshots;
+- stage and `stage_status` values remain consistent across all affected screens;
+- conclusion/status display uses the shared derivation logic;
+- sorting and filtering use consistent shared behavior;
+- rejected or otherwise closed candidates remain visible in the appropriate views;
+- save, autosave, refresh, and reload behavior do not lose updates;
+- import/export preserves supported fields and status meanings;
+- authorization prevents users from accessing data outside their permitted scope.
+
+For UI changes, also check responsive layout, keyboard interaction, visible feedback, and empty/error states.
+
+## 10. Scope and communication
+
+- Keep the solution aligned with the current Recruit Workbench product. Do not add unrelated HR modules or speculative enterprise features.
+- Explain technical decisions in direct, practical language. Define unfamiliar terms briefly.
+- Make clear whether a recommendation is based on repository evidence, an assumption, or an unverified external dependency.
+- Do not fabricate files, scripts, environment variables, test results, integrations, or deployment capabilities.
+- If the requested change conflicts with a core invariant, explain the conflict and propose the safest alternative before proceeding.
