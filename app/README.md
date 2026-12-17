@@ -106,7 +106,7 @@ src/
 - **换部门/环节术语**：`src/lib/recruit/constants.js`（环节类型、状态、原因分类全在这）
 - **改排序规则**：`src/lib/recruit/sort.js`（三处隐性排序的唯一定义点）
 - **结论判定口径**：`statusKeyOf`（`lib/recruit/derive.js`），全站所有徽标/统计共用，改一处生效
-- **接公司内部登录**：包一层网关或改用 Supabase Auth，见上文「安全」
+- **接入公司登录与权限**：先确认公司身份系统、应用入口和数据 API 的实际访问方式，再设计认证、服务端授权及数据库 RLS。仅增加网页入口网关不能替代数据接口授权；具体方案按实际环境评估，见[公司系统适配指南](../references/adaptation.md)与[部署指南](../references/deploy-guide.md)。
 
 ## 许可
 
