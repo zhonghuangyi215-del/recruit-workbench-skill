@@ -15,15 +15,15 @@
 4. 左侧栏找 **SQL Editor** → New query → 打开本仓库 `app/schema.sql`，全选复制粘贴进去 → 点 **Run**
 5. 显示 Success 即建库完成。此时库里有了 4 张表：岗位、候选人、笔记、设置
 
-## 1.5 补充授权（新版 Supabase 项目必做，约 1 分钟）
+## 1.5 数据库权限核对（遇到 permission denied 时处理）
 
-> 2025 年后新创建的 Supabase 项目**不再自动授予表权限**。只跑 schema.sql 会出现"表建好了但读写报错"：
-> `permission denied for table recruit_settings`（可在"数据"页或浏览器控制台看到）。
+建表成功不代表客户端角色已经获得表权限。若应用报 `permission denied`，先确认 Project URL/key 指向正确项目，再检查报错涉及的数据库角色、schema/table/sequence 的 GRANT，以及对应表的 RLS policy。GRANT 与 RLS 是两层控制，必须分别核实。
 
-同样在 **SQL Editor** 里再执行一段：
+**重要：当前 `app/schema.sql` 的示例策略使用 `to public` 且无条件允许读写。** 配合前端公开的 anon/publishable 客户端密钥，这意味着任何能访问 Supabase API 的人都可能读写这些表。它只适合明确接受该风险的个人测试/演示环境，不适合存放真实候选人资料的公网生产环境。
+
+旧版参考部署曾使用以下宽泛授权来排除对象权限问题：
 
 ```sql
--- 给匿名客户端密钥（anon / publishable key）授予读写权限
 grant usage on schema public to anon, authenticated;
 grant all privileges on all tables in schema public to anon, authenticated;
 grant all privileges on all sequences in schema public to anon, authenticated;
@@ -31,7 +31,7 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on sequences to anon, authenticated;
 ```
 
-再次打开应用不再报权限错误，即完成。
+这段 SQL **不是安全加固步骤**，也不是所有 Supabase 项目都必须执行的固定步骤。仅在理解其影响、确认当前角色和测试环境后才考虑使用；不要在生产环境无审查地授予 anon 广泛权限或设置宽泛的 default privileges。生产环境应按应用实际操作授予最小对象权限，并让 RLS/API 授权真正限制数据访问。
 
 ## 2. 拿钥匙（2 个值）
 
@@ -56,33 +56,43 @@ npm run dev
 
 浏览器打开 http://localhost:8080 —— 这就是你的工作台。先到「岗位」页新建一个岗位，再录候选人。
 
-## 4. 安全收紧（公网部署前必读）
+## 4. 安全配置（公网或真实候选人数据部署前必读）
 
-`schema.sql` 默认策略是"持有钥匙的人都能读写"（单人使用场景的默认值）。要放到公网，三选一：
+当前参考应用是浏览器端 React/Vite 应用，使用公开的 Supabase 客户端密钥；仓库现有前端没有完整的应用登录流程。**不要把当前默认配置直接用于公网生产环境或真实候选人数据。** anon/publishable key 本来就会出现在浏览器中，不能作为秘密或用户身份凭证。
 
-**方案 1（推荐）：开登录**
+安全要分别检查两层：
 
-1. Supabase 控制台 → Authentication → Providers → 启用 Email
-2. Users → Add user，建一个你自己的账号
-3. SQL Editor 执行（把 4 条放行策略替换为只认登录用户）：
+- **应用入口**：谁可以打开静态网页。
+- **数据接口**：谁可以直接调用 Supabase REST/API 读取或修改数据库。
 
-```sql
-drop policy if exists recruit_positions_access  on public.recruit_positions;
-drop policy if exists recruit_candidates_access on public.recruit_candidates;
-drop policy if exists recruit_notes_access      on public.recruit_notes;
-drop policy if exists recruit_settings_access   on public.recruit_settings;
+只保护网页入口的登录网关、Netlify/Vercel 访问保护或 Cloudflare Access，不会自动保护另一个域名上的 Supabase API。除非网关也能可靠保护数据 API、验证用户身份并把可信身份传递到后端/数据库，否则不能把“网页需要登录”当成数据安全已经完成。
 
-create policy recruit_positions_access  on public.recruit_positions  for all to authenticated using (true) with check (true);
-create policy recruit_candidates_access on public.recruit_candidates for all to authenticated using (true) with check (true);
-create policy recruit_notes_access      on public.recruit_notes     for all to authenticated using (true) with check (true);
-create policy recruit_settings_access   on public.recruit_settings  for all to authenticated using (true) with check (true);
-```
+### 方案选择
 
-> 效果：未登录的访客打不开任何数据。前端需要补一个登录页（Supabase Auth 的 `signInWithPassword`），工作量约半天。
+**方案 1：单人账号访问（需要补应用登录与数据库策略）**
 
-**方案 2**：只部署在公司内网，靠公司网关（SSO/VPN）拦截 —— 什么都不用改。
+1. 启用 Supabase Auth，并在前端实现登录、会话恢复和退出登录。
+2. 按实际账号模型设计 RLS，并删除当前面向 public 的无条件放行策略。
+3. 如果只允许一个固定账号，策略应明确限制到该账号的 `auth.uid()`；仅使用 `TO authenticated USING (true)` 代表所有已登录用户都能访问全部匹配行，并不构成用户间隔离。
+4. 禁用不需要的公开注册，并分别测试未登录、允许账号和其他账号的读写权限。
 
-**方案 3**：Netlify/Vercel 付费档自带的访问保护，或前面套一层 Cloudflare Access。
+**方案 2：公司多用户/部门隔离**
+
+当前数据模型没有完整的用户/租户归属字段，也没有现成的角色权限体系。需要先定义角色—资源授权矩阵，再评估增加归属字段、服务端授权、RLS policy 和审计能力。不能只把 policy 改成 `to authenticated` 就宣称实现了部门隔离。
+
+**方案 3：公司网关或内网部署**
+
+可以作为额外的入口保护层，但必须确认 Supabase/API 数据接口也不能被绕过访问。若 Supabase 项目仍暴露公网 API，单独保护静态网页域名并不足够。应验证 API 的网络可达性、身份校验和数据库策略；必要时通过受控后端代理访问数据库，而不是让浏览器直连。
+
+### 上线前检查
+
+- 未登录用户直接请求数据 API 时，不能读取或修改不应访问的数据。
+- 不同账号/角色只能访问授权范围内的数据；若系统不支持该能力，应明确限制为单人使用而非多人上线。
+- 检查所有表、操作类型、数据库角色的 GRANT 与 RLS；不能只检查页面按钮。
+- 浏览器代码和构建产物中不得包含数据库密码、service_role key 或其他服务端密钥。
+- 使用脱敏测试数据验证权限拒绝、登录失效、会话过期和错误处理。
+
+不要沿用“加一个网关即可什么都不用改”或“把策略改为 authenticated 就完成企业权限”的简化结论。真实部署需要按目标环境验证。
 
 ## 5. 部署上线（免费，两种任选）
 
